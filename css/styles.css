@@ -742,9 +742,13 @@ button { font: inherit; color: inherit; }
   }
 }
 
-.stage.is-mouse { display: block; min-height: 0; }
+.stage.is-mouse {
+  display: block;
+  place-items: stretch;
+}
 .pad {
   position: relative;
+  width: 100%;
   height: 280px;
   border-radius: 18px;
   overflow: hidden;

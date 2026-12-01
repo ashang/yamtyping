@@ -1153,6 +1153,8 @@
     if (raw > 240) return 240;
     return raw;
   }
+
+  function wordsPerMinute() {
     const minutes = Math.max(elapsedMs(), 1) / 60000;
     const raw = Math.round((ui.correct / 5) / minutes);
     if (raw < 0) return 0;
@@ -1168,6 +1170,9 @@
   }
 
   function resetLesson() {
+    window.clearTimeout(dblTimer);
+    drag = null;
+    lastClickAt = 0;
     ui.index = 0;
     ui.correct = 0;
     ui.errors = 0;
@@ -1181,12 +1186,16 @@
     ui.coachOverride = null;
   }
 
-  function openLesson(id, skipIntro) {
-    const level = levelById(id);
-    if (!level || id > progress.unlocked) return;
+  function openLesson(id, skipIntro, track) {
+    const which = track || "keys";
+    const level = which === "mouse" ? mouseById(id) : levelById(id);
+    const unlocked = which === "mouse" ? progress.mouseUnlocked : progress.unlocked;
+    if (!level || id > unlocked) return;
     ui.view = "lesson";
+    ui.track = which;
     ui.levelId = id;
-    ui.phase = skipIntro ? "typing" : "intro";
+    ui.resumePhase = which === "mouse" ? "play" : "typing";
+    ui.phase = skipIntro ? ui.resumePhase : "intro";
     ui.result = null;
     resetLesson();
     render();
@@ -1194,6 +1203,17 @@
 
   function startTyping() {
     if (ui.view !== "lesson" || ui.phase !== "intro") return;
+    if (ui.track === "mouse") {
+      ui.phase = "play";
+      document.getElementById("intro").hidden = true;
+      const pad = document.getElementById("pad");
+      pad.hidden = false;
+      renderMouseStep();
+      updateCoach();
+      updateMeters();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      return;
+    }
     ui.phase = "typing";
     document.getElementById("intro").hidden = true;
     document.getElementById("passage-wrap").hidden = false;
@@ -1300,25 +1320,34 @@
     const acc = accuracy();
     const earned = starsFor(acc);
     const passed = earned >= 1;
-    const previousStars = Number(progress.stars[level.id]) || 0;
-    const prevBest = Number(progress.best[level.id]) || 0;
-    if (earned > 0) progress.stars[level.id] = Math.max(previousStars, earned);
-    progress.best[level.id] = Math.max(prevBest, acc);
-    if (passed && level.id < LEVELS.length) {
-      progress.unlocked = Math.max(progress.unlocked, level.id + 1);
+    const key = starId(level);
+    const previousStars = Number(progress.stars[key]) || 0;
+    const prevBest = Number(progress.best[key]) || 0;
+    if (earned > 0) progress.stars[key] = Math.max(previousStars, earned);
+    progress.best[key] = Math.max(prevBest, acc);
+    if (passed) {
+      if (level.track === "mouse") {
+        if (level.id < MOUSE.length) {
+          progress.mouseUnlocked = Math.max(progress.mouseUnlocked, level.id + 1);
+        }
+      } else if (level.id < LEVELS.length) {
+        progress.unlocked = Math.max(progress.unlocked, level.id + 1);
+      }
     }
     saveProgress();
     ui.result = {
       levelId: level.id,
+      track: level.track || "keys",
       acc: acc,
       earned: earned,
-      record: Number(progress.stars[level.id]) || 0,
+      record: Number(progress.stars[key]) || 0,
       passed: passed,
-      wpm: wordsPerMinute(),
+      wpm: level.track === "mouse" ? actionsPerMinute() : wordsPerMinute(),
+      paceKey: level.track === "mouse" ? "results.cpm" : "results.wpm",
       ms: ui.elapsed,
       bestStreak: ui.bestStreak,
       misses: topMisses(ui.misses),
-      bestAcc: progress.best[level.id],
+      bestAcc: progress.best[key],
     };
     ui.view = "results";
     render();
@@ -1337,6 +1366,18 @@
 
   function missLabel(ch) {
     if (ch === " ") return t("name.space");
+    const named = {
+      click: "mouse.name.click",
+      right: "mouse.name.right",
+      double: "mouse.name.double",
+      drag: "mouse.name.drag",
+      yes: "btn.yes",
+      no: "btn.no",
+      next: "btn.next",
+      stop: "btn.stop",
+      ok: "btn.ok",
+    };
+    if (named[ch]) return t(named[ch]);
     return ch;
   }
 
@@ -1362,9 +1403,10 @@
 
   function resultsHTML() {
     const result = ui.result;
-    const level = levelById(result.levelId);
-    const next = levelById(result.levelId + 1);
-    const canNext = !!(next && progress.unlocked >= next.id);
+    const level = result.track === "mouse" ? mouseById(result.levelId) : levelById(result.levelId);
+    const next = result.track === "mouse" ? mouseById(result.levelId + 1) : levelById(result.levelId + 1);
+    const unlockedNow = result.track === "mouse" ? progress.mouseUnlocked : progress.unlocked;
+    const canNext = !!(next && unlockedNow >= next.id);
     const mood = result.earned > 0 ? "is-cheer" : "";
     let stars = "";
     for (let i = 1; i <= 3; i++) {
@@ -1399,7 +1441,7 @@
         '<p class="sub">' + esc(resultSub(result)) + "</p>" +
         '<p class="acc-num">' + result.acc + '%</p><p class="acc-label">' + esc(t("results.accuracy", { title: Ltitle(level) })) + "</p>" +
         '<div class="stat-grid">' +
-          '<div class="stat"><b>' + result.wpm + "</b><span>" + esc(t("results.wpm")) + "</span></div>" +
+          '<div class="stat"><b>' + result.wpm + "</b><span>" + esc(t(result.paceKey || "results.wpm")) + "</span></div>" +
           '<div class="stat"><b>' + formatTime(result.ms) + "</b><span>" + esc(t("results.time")) + "</span></div>" +
           '<div class="stat"><b>' + result.bestStreak + "</b><span>" + esc(t("results.streak")) + "</span></div>" +
           '<div class="stat"><b>' + (result.record || 0) + "</b><span>" + esc(t("results.bestStars")) + "</span></div>" +
@@ -1437,7 +1479,8 @@
   }
 
   function pause() {
-    if (ui.phase !== "typing") return;
+    if (ui.phase !== "typing" && ui.phase !== "play") return;
+    ui.resumePhase = ui.phase;
     if (ui.runningSince) {
       ui.elapsed += Date.now() - ui.runningSince;
       ui.runningSince = null;
@@ -1449,7 +1492,7 @@
 
   function resume() {
     if (ui.phase !== "paused") return;
-    ui.phase = "typing";
+    ui.phase = ui.resumePhase === "play" ? "play" : "typing";
     if (ui.started) ui.runningSince = Date.now();
     const overlay = document.getElementById("pause");
     if (overlay) overlay.hidden = true;
@@ -1483,18 +1526,23 @@
     if (!btn) return;
     const action = btn.dataset.action;
     if (action === "sound") toggleSound();
-    else if (action === "continue") openLesson(continueId(), false);
-    else if (action === "open-level") openLesson(Number(btn.dataset.id), false);
+    else if (action === "continue") openLesson(continueId(), false, "keys");
+    else if (action === "mouse") openLesson(mouseContinueId(), false, "mouse");
+    else if (action === "open-level") openLesson(Number(btn.dataset.id), false, btn.dataset.track || "keys");
     else if (action === "back") showMap();
     else if (action === "ready") startTyping();
     else if (action === "pause") pause();
     else if (action === "resume") resume();
-    else if (action === "retry") openLesson(ui.result ? ui.result.levelId : ui.levelId, true);
-    else if (action === "next") openLesson(ui.result.levelId + 1, false);
+    else if (action === "retry") {
+      const track = ui.result && ui.result.track ? ui.result.track : ui.track;
+      const id = ui.result ? ui.result.levelId : ui.levelId;
+      openLesson(id, true, track || "keys");
+    }
+    else if (action === "next") openLesson(ui.result.levelId + 1, false, ui.result.track || "keys");
     else if (action === "reset") { ui.confirmReset = true; render(); }
     else if (action === "reset-no") { ui.confirmReset = false; render(); }
     else if (action === "reset-yes") {
-      progress = { unlocked: 1, stars: {}, best: {} };
+      progress = { unlocked: 1, mouseUnlocked: 1, stars: {}, best: {} };
       saveProgress();
       ui.confirmReset = false;
       render();
@@ -1522,7 +1570,7 @@
 
     if (event.key === "Escape" && ui.view === "lesson") {
       event.preventDefault();
-      if (ui.phase === "typing") pause();
+      if (ui.phase === "typing" || ui.phase === "play") pause();
       else if (ui.phase === "paused") resume();
       else if (ui.phase === "intro") showMap();
       return;
@@ -1537,6 +1585,17 @@
     if (ui.view === "lesson" && ui.phase === "paused" && event.key === "Enter") {
       event.preventDefault();
       resume();
+      return;
+    }
+
+    if (ui.track === "mouse" && ui.phase === "play") {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "SELECT") return;
+      if (event.key.length === 1 || event.key === "Backspace") {
+        event.preventDefault();
+        ui.coachOverride = t("mouse.useMouse");
+        updateCoach();
+      }
       return;
     }
 
