@@ -246,5 +246,9 @@ YAM_I18N.add({
     "mouse.7.title": "Petits boutons",
     "mouse.7.intro": "Ces boutons sont plus petits, comme sur une vraie fenêtre. Lis le mot, puis clique sur ce petit bouton. Tout doucement, c'est très bien.",
     "mouse.7.coach": "Petits boutons. Prends ton temps.",
+    "theme.label": "Thème",
+    "theme.light": "Clair",
+    "theme.dark": "Sombre",
+    "theme.system": "Système",
   },
 });

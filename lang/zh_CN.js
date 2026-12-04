@@ -246,5 +246,9 @@ YAM_I18N.add({
     "mouse.7.title": "小按钮",
     "mouse.7.intro": "这些按钮比较小，像真正的窗口。读那个字，再点那个小按钮。慢慢来也很好。",
     "mouse.7.coach": "小按钮。不用赶。",
+    "theme.label": "外观",
+    "theme.light": "浅色",
+    "theme.dark": "深色",
+    "theme.system": "跟随系统",
   },
 });

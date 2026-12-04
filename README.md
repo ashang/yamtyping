@@ -32,7 +32,7 @@ Each exercise only uses keys from earlier levels, plus the new keys named at the
 
 ## Languages
 
-The menu in the upper right lists every loaded language file. The choice is saved in this browser.
+The menu in the upper right lists every loaded language file. The choice is saved in this browser. Next to Sound, the theme control switches Light, Dark, or System. That choice is saved here too.
 
 Included packs: `EN`, `zh_TW`, `zh_CN`, `JP`, `FR`, `DE`.
 

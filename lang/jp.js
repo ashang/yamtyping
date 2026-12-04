@@ -246,5 +246,9 @@ YAM_I18N.add({
     "mouse.7.title": "小さなボタン",
     "mouse.7.intro": "これらのボタンは小さめ。本当の窓のボタンみたい。言葉を読んで、その小さいボタンをクリック。ゆっくりでいいよ。",
     "mouse.7.coach": "小さいボタン。急がなくていい。",
+    "theme.label": "表示",
+    "theme.light": "ライト",
+    "theme.dark": "ダーク",
+    "theme.system": "システム",
   },
 });

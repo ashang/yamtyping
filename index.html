@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="light" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      var choice = "system";
+      try {
+        var saved = localStorage.getItem("yamtyping-theme");
+        if (saved === "light" || saved === "dark" || saved === "system") choice = saved;
+      } catch (err) {}
+      var dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.themeChoice = choice;
+    })();
+  </script>
   <title>YamTyping</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='40' rx='18' ry='20' fill='%23f08a3e'/%3E%3Cellipse cx='38' cy='16' rx='8' ry='4' fill='%232f9d78' transform='rotate(-30 38 16)'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

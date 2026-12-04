@@ -7,6 +7,7 @@
   const MOUSE_WORLD = YAM.mouseWorld;
   const STORAGE = "yamtyping-progress";
   const SOUND_KEY = "yamtyping-sound";
+  const THEME_KEY = "yamtyping-theme";
 
   const FINGERS = {
     lp: "left pinky",
@@ -52,6 +53,7 @@
 
   let progress = loadProgress();
   let soundOn = localStorage.getItem(SOUND_KEY) !== "0";
+  let themeChoice = readThemeChoice();
   let audioCtx = null;
   let moodTimer = 0;
   let capsOn = false;
@@ -122,7 +124,7 @@
   }
 
   function cornerTools(before) {
-    return '<div class="top-actions">' + (before || "") + soundButton() + localeSelect() + "</div>";
+    return '<div class="top-actions">' + (before || "") + soundButton() + themeSwitch() + localeSelect() + "</div>";
   }
 
   function applyLocaleChrome() {
@@ -273,6 +275,60 @@
         '<path d="M64 124c8 12 26 12 34 0" stroke="#2c2416" stroke-width="4" fill="none" stroke-linecap="round"/>' +
       "</svg>"
     );
+  }
+
+  function readThemeChoice() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "light" || saved === "dark" || saved === "system") return saved;
+    } catch (err) {}
+    return "system";
+  }
+
+  function resolvedTheme() {
+    if (themeChoice === "light" || themeChoice === "dark") return themeChoice;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme() {
+    const resolved = resolvedTheme();
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themeChoice = themeChoice;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = themeChoice === "system" ? "light dark" : resolved;
+  }
+
+  function themeIcon(kind) {
+    if (kind === "light") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
+    if (kind === "dark") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3.2a8.2 8.2 0 1 0 5.2 13.2A7.2 7.2 0 0 1 16 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
+  function themeSwitch() {
+    const modes = ["light", "dark", "system"];
+    const buttons = modes.map(function (mode) {
+      const label = t("theme." + mode);
+      const pressed = mode === themeChoice;
+      return '<button type="button" data-action="theme" data-theme="' + mode + '" aria-pressed="' + pressed + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + themeIcon(mode) + "</button>";
+    }).join("");
+    return '<div class="theme-switch" role="group" aria-label="' + esc(t("theme.label")) + '">' + buttons + "</div>";
+  }
+
+  function setTheme(choice) {
+    if (choice !== "light" && choice !== "dark" && choice !== "system") return;
+    themeChoice = choice;
+    try {
+      localStorage.setItem(THEME_KEY, choice);
+    } catch (err) {}
+    applyTheme();
+    document.querySelectorAll("[data-action='theme']").forEach(function (btn) {
+      const on = btn.dataset.theme === themeChoice;
+      btn.setAttribute("aria-pressed", String(on));
+    });
   }
 
   function soundButton() {
@@ -1526,6 +1582,7 @@
     if (!btn) return;
     const action = btn.dataset.action;
     if (action === "sound") toggleSound();
+    else if (action === "theme") setTheme(btn.dataset.theme);
     else if (action === "continue") openLesson(continueId(), false, "keys");
     else if (action === "mouse") openLesson(mouseContinueId(), false, "mouse");
     else if (action === "open-level") openLesson(Number(btn.dataset.id), false, btn.dataset.track || "keys");
@@ -1627,6 +1684,13 @@
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
   document.addEventListener("click", onClick);
+  applyTheme();
+  const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  if (themeQuery.addEventListener) {
+    themeQuery.addEventListener("change", function () {
+      if (themeChoice === "system") applyTheme();
+    });
+  }
   document.addEventListener("change", function (event) {
     const select = event.target && event.target.id === "lang" ? event.target : null;
     if (!select) return;

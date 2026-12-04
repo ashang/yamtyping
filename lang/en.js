@@ -247,5 +247,9 @@ YAM_I18N.add({
     "mouse.7.title": "Little buttons",
     "mouse.7.intro": "These buttons are smaller, like the ones on a real window. Read the word, then click that small button. Slow and steady is fine.",
     "mouse.7.coach": "Small buttons. Take your time.",
+    "theme.label": "Theme",
+    "theme.light": "Light",
+    "theme.dark": "Dark",
+    "theme.system": "System",
   },
 });

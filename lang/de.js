@@ -246,5 +246,9 @@ YAM_I18N.add({
     "mouse.7.title": "Kleine Schaltflächen",
     "mouse.7.intro": "Diese Schaltflächen sind kleiner, wie an einem echten Fenster. Lies das Wort und klick dann auf diese kleine Schaltfläche. Langsam ist ganz fein.",
     "mouse.7.coach": "Kleine Schaltflächen. Lass dir Zeit.",
+    "theme.label": "Darstellung",
+    "theme.light": "Hell",
+    "theme.dark": "Dunkel",
+    "theme.system": "System",
   },
 });
